@@ -1,0 +1,53 @@
+Pluck MCP starter — live test transcript
+=======================================
+Date: 2026-12-09 08:04–08:33 UTC (16:04–16:33 CST)
+Host: plucklive.com (Vercel, iad1/sfo1)
+Tester: curl + node scripts/pluck-demo.mjs, no key, no wallet, $0 spent
+
+$ curl -s -o /dev/null -w '%{http_code}\n' https://plucklive.com/agents
+200
+
+$ curl -i "https://plucklive.com/api/x402/shopify-extract?url=https%3A%2F%2Fplucklive.com%2Ffor%2Fskincare"
+HTTP/1.1 402 Payment Required
+Payment-Required: eyJ4NDAyVmVyc2lvbiI6MiwiZXJyb3IiOiJQYXltZW50IFJlcXVpcmVkIHZpYSB4NDAyIHYyIChCYXNlIFVTREMp..."
+WWW-Authenticate: Payment id="DM7zYSlzWOYhHZVGyqss8G1lhDKHNip_hhajxp_x8gY", realm="plucklive.com",
+  method="tempo", intent="charge", request="eyJhbW91bnQiOiI1MDAwIiwiY3VycmVuY3kiOiIweDIwYzAwMDAw...",
+  description="Deterministic structured Shopify & ecommerce product extractor ... ($0.005 Base USDC)",
+  expires="2026-12-09T08:09:52.637Z"
+{"x402Version":2,"error":"Payment Required via x402 v2 (Base USDC) or pass x-pluck-key header.",
+ "accepts":[{"scheme":"exact","network":"eip155:8453","amount":"5000",
+   "asset":"0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+   "payTo":"0xF6e3166Bf52751813215A0e2BF2f96B6f7DdC228","maxTimeoutSeconds":300}]}
+  -> $0.005 USDC on Base, or Tempo MPP (chainId 4217) in the same 402.
+  -> Full body saved: examples/x402-402-challenge.json
+
+$ node scripts/pluck-demo.mjs   (free /api/v1/* preview mirrors, live)
+[200] url-markdown (1173ms)    title="Pluck for Skincare & Serums | Interactive AI TikTok Shop Host"
+[200] seo-meta-audit (526ms)   score=68 grade=C
+[200] shopify-extract (372ms)  priceUsd=0 USD variants=1   <-- NOTE: same URL returned priceUsd=29 at 08:04
+[200] score-hook (686ms)       score=2.12 verdict=strong engine=gemini-decision-1
+[200] github-repo (806ms)      stars=33471 license=MIT latest=v5.0.0
+[429] domain-intel (603ms)     {"error":"Free /api/v1 preview limit (5 calls/day) reached.", ...}
+  -> retry 20s later: HTTP 200, securityScore=50. The "5/day" limit behaves like a
+     burst/rolling limit, not a hard daily cap (or the counter reset). Saved both bodies.
+
+$ curl -i -H 'Accept: text/event-stream' https://plucklive.com/api/mcp
+HTTP/1.1 405 Method Not Allowed
+Method Not Allowed: use POST with JSON-RPC 2.0 Streamable HTTP.
+  -> MCP endpoint exists and speaks Streamable HTTP. A JSON-RPC initialize POST
+     from this sandbox was denied by the sandbox's own egress policy
+     (policy_denied / sentinel-policy, "POST /api/mcp"), NOT by Pluck.
+     Full handshake could not be completed here; scripts/mcp-client.mjs does it
+     from any normal machine. Tool list verified via live /.well-known/mcp.json:
+     16 tools (see examples/mcp-tools.json).
+
+Extra free-preview calls (manual, all HTTP 200):
+  email-verify hello@plucklive.com -> validSyntax=true score=90 verdict=deliverable_role
+  store-tech-stack plucklive.com/demo -> platform="Custom / Unknown", no pixels/apps detected
+  tiktok-compliance (matcha script) -> safe=true riskLevel=low violations=[]
+  tiktok-script (Uji Matcha) -> 2 hooks returned (docs say 3), shot-by-shot 30s script
+  objection-replies (Uji Matcha / Is it bitter) -> 3 EN + 2 FR replies, cameraCue=host
+  reddit-thread (docs example URL) -> a Playwright test fixture post, 0 comments
+     (subreddit u_playwright_non_admin, "example headline video ...") — docs example is stale.
+
+Total spent: $0.00. No login, no key, no wallet used anywhere.
